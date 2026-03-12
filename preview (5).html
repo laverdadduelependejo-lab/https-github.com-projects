@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Recomendaciones de Películas</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Arial;
+background:#0f0f0f;
+color:white;
+}
+
+header{
+background:#111;
+padding:20px;
+text-align:center;
+font-size:28px;
+font-weight:bold;
+}
+
+.container{
+max-width:1200px;
+margin:auto;
+padding:20px;
+}
+
+.form{
+background:#1c1c1c;
+padding:20px;
+border-radius:10px;
+margin-bottom:30px;
+}
+
+input,select,textarea{
+width:100%;
+padding:10px;
+margin-top:10px;
+border-radius:6px;
+border:none;
+background:#2b2b2b;
+color:white;
+}
+
+button{
+margin-top:10px;
+padding:12px;
+background:#e50914;
+border:none;
+color:white;
+border-radius:6px;
+cursor:pointer;
+}
+
+button:hover{
+background:#b20710;
+}
+
+.search{
+margin-bottom:20px;
+padding:12px;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(auto-fill,minmax(250px,1fr));
+gap:20px;
+}
+
+.card{
+background:#1a1a1a;
+border-radius:10px;
+overflow:hidden;
+transition:.3s;
+}
+
+.card:hover{
+transform:scale(1.05);
+}
+
+.poster{
+width:100%;
+height:320px;
+object-fit:cover;
+}
+
+.info{
+padding:15px;
+}
+
+.category{
+opacity:.6;
+font-size:14px;
+}
+
+.rating{
+color:gold;
+}
+
+.actions{
+margin-top:10px;
+display:flex;
+justify-content:space-between;
+}
+
+.like{
+cursor:pointer;
+}
+
+.delete{
+cursor:pointer;
+color:#ff4d4d;
+}
+
+.comments{
+margin-top:10px;
+font-size:13px;
+opacity:.8;
+}
+
+.comment-input{
+margin-top:5px;
+}
+
+.top{
+margin-bottom:30px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+🍿 Comunidad de Recomendaciones
+</header>
+
+<div class="container">
+
+<div class="form">
+
+<h2>Agregar recomendación</h2>
+
+<input id="title" placeholder="Nombre de película o serie">
+
+<select id="category">
+<option>Película</option>
+<option>Serie</option>
+</select>
+
+<input id="image" placeholder="Link del poster">
+
+<input id="link" placeholder="Link para verla">
+
+<select id="rating">
+<option value="5">⭐⭐⭐⭐⭐</option>
+<option value="4">⭐⭐⭐⭐</option>
+<option value="3">⭐⭐⭐</option>
+<option value="2">⭐⭐</option>
+<option value="1">⭐</option>
+</select>
+
+<button onclick="add()">Publicar recomendación</button>
+
+</div>
+
+<input class="search" id="search" placeholder="Buscar..." onkeyup="render()">
+
+<h2 class="top">🔥 Top recomendaciones</h2>
+<div class="grid" id="top"></div>
+
+<h2>🎬 Todas las recomendaciones</h2>
+<div class="grid" id="grid"></div>
+
+</div>
+
+<script>
+
+let data = JSON.parse(localStorage.getItem("recomendaciones")) || []
+
+function save(){
+localStorage.setItem("recomendaciones",JSON.stringify(data))
+}
+
+function stars(n){
+return "⭐".repeat(n)
+}
+
+function render(){
+
+let grid=document.getElementById("grid")
+let top=document.getElementById("top")
+let search=document.getElementById("search").value.toLowerCase()
+
+grid.innerHTML=""
+top.innerHTML=""
+
+let filtered=data.filter(m=>m.title.toLowerCase().includes(search))
+
+let sorted=[...data].sort((a,b)=>b.likes-a.likes).slice(0,4)
+
+sorted.forEach(m=>top.appendChild(createCard(m,data.indexOf(m))))
+
+filtered.forEach((m,i)=>grid.appendChild(createCard(m,i)))
+
+}
+
+function createCard(m,i){
+
+let card=document.createElement("div")
+card.className="card"
+
+card.innerHTML=`
+
+<img class="poster" src="${m.image}" onerror="this.src='https://via.placeholder.com/300x450'">
+
+<div class="info">
+
+<h3>${m.title}</h3>
+
+<div class="category">${m.category}</div>
+
+<div class="rating">${stars(m.rating)}</div>
+
+<div class="actions">
+
+<a href="${m.link}" target="_blank">Ver</a>
+
+<span class="like" onclick="like(${i})">❤️ ${m.likes}</span>
+
+<span class="delete" onclick="removeItem(${i})">X</span>
+
+</div>
+
+<div class="comments">
+
+${m.comments.map(c=>`<div>💬 ${c}</div>`).join("")}
+
+<input class="comment-input" placeholder="Comentar..." onkeypress="comment(event,${i})">
+
+</div>
+
+</div>
+`
+
+return card
+
+}
+
+function add(){
+
+let title=document.getElementById("title").value
+let category=document.getElementById("category").value
+let image=document.getElementById("image").value
+let link=document.getElementById("link").value
+let rating=document.getElementById("rating").value
+
+if(title==""||link==""){
+alert("Completa los campos")
+return
+}
+
+data.push({
+title,
+category,
+image,
+link,
+rating,
+likes:0,
+comments:[]
+})
+
+save()
+render()
+
+document.getElementById("title").value=""
+document.getElementById("image").value=""
+document.getElementById("link").value=""
+
+}
+
+function like(i){
+data[i].likes++
+save()
+render()
+}
+
+function removeItem(i){
+data.splice(i,1)
+save()
+render()
+}
+
+function comment(e,i){
+
+if(e.key==="Enter"){
+
+let text=e.target.value
+
+if(text!=""){
+
+data[i].comments.push(text)
+
+save()
+
+render()
+
+}
+
+}
+
+}
+
+render()
+
+</script>
+
+</body>
+</html>
